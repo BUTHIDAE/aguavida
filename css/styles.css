@@ -779,3 +779,22 @@ th {
 .hidden {
   display: none !important;
 }
+
+/* ====== FRASE DIOS ====== */
+.frase-dios {
+  font-family: 'Great Vibes', cursive;
+  font-size: 3.2rem;
+  color: #0b3550; /* Azul oscuro de tu marca */
+  /* Esto es para que quede en el centro exacto del header */
+  position: absolute;
+  left: 40%;
+  transform: translateX(-50%);
+}
+
+/* En celulares la adaptamos para que no choque con el menú hamburguesa */
+@media (max-width: 768px) {
+  .frase-dios {
+    font-size: 1.8rem;
+    left: 50%;
+  }
+}
