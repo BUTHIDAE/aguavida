@@ -1,4 +1,4 @@
-import { auth, db } from './firebase-config.js';
+import { supabase } from './supabase-config.js';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, getDoc }
@@ -26,26 +26,43 @@ document.getElementById('btnAdminLogin').onclick = async () => {
   const email = document.getElementById('adminEmail').value.trim();
   const pass = document.getElementById('adminPass').value;
 
-  try {
-    const cred = await signInWithEmailAndPassword(auth, email, pass);
-    const snap = await getDoc(doc(db, 'usuarios', cred.user.uid));
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email,
+    password: pass,
+  });
 
-    if (!snap.exists() || snap.data().rol !== 'admin') {
-      adminMsg.textContent = 'No tienes permisos de administrador';
-      await signOut(auth);
-      return;
-    }
-
-    iniciarPanel();
-  } catch (e) {
+  if (error) {
     adminMsg.textContent = 'Credenciales incorrectas';
+    return;
   }
+
+  // Verificar que sea administrador en la tabla 'usuarios'
+  const { data: perfil } = await supabase
+    .from('usuarios')
+    .select('rol')
+    .eq('id', data.user.id)
+    .single();
+
+  if (!perfil || perfil.rol !== 'admin') {
+    adminMsg.textContent = 'No tienes permisos de administrador';
+    await supabase.auth.signOut();
+    return;
+  }
+
+  iniciarPanel();
 };
 
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    const snap = await getDoc(doc(db, 'usuarios', user.uid));
-    if (snap.exists() && snap.data().rol === 'admin') iniciarPanel();
+supabase.auth.onAuthStateChange(async (event, session) => {
+  if (session && session.user) {
+    const { data: perfil } = await supabase
+      .from('usuarios')
+      .select('rol')
+      .eq('id', session.user.id)
+      .single();
+
+    if (perfil && perfil.rol === 'admin') {
+      iniciarPanel();
+    }
   }
 });
 
@@ -54,11 +71,29 @@ function iniciarPanel() {
   loginAdmin.classList.add('hidden');
   panelAdmin.classList.remove('hidden');
 
-  const q = query(collection(db, 'pedidos'), orderBy('fecha', 'desc'));
-  onSnapshot(q, (snapshot) => {
-    pedidos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderTabla();
-  });
+  // Traer los pedidos de Supabase
+  const cargarPedidos = async () => {
+    const { data, error } = await supabase
+      .from('pedidos')
+      .select('*')
+      .order('fecha', { ascending: false });
+
+    if (!error && data) {
+      pedidos = data;
+      renderTabla();
+    }
+  };
+
+  // Cargar por primera vez
+  cargarPedidos();
+
+  // Escuchar cambios en tiempo real (si un cliente hace un pedido, se actualiza solo)
+  supabase
+    .channel('custom-all-channel')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, payload => {
+      cargarPedidos();
+    })
+    .subscribe();
 }
 
 // ========== HELPERS DE FECHA ==========
@@ -118,7 +153,7 @@ function filtrarPedidos() {
     resultado = resultado.filter(p => p.estado === filtroEstado);
   }
 
-  // 2. Por búsqueda (nombre, teléfono, correo, dirección)
+  // 2. Por búsqueda
   if (textoBusqueda.trim()) {
     const t = textoBusqueda.trim().toLowerCase();
     resultado = resultado.filter(p => {
@@ -130,14 +165,17 @@ function filtrarPedidos() {
     });
   }
 
-  // 3. Por fecha
+  // 3. Por fecha (Aquí está el arreglo)
   const { desde, hasta } = rangoSegunFiltro();
   if (desde || hasta) {
     resultado = resultado.filter(p => {
-      if (!p.fecha?.toDate) return false;
-      const f = p.fecha.toDate();
-      if (desde && f < desde) return false;
-      if (hasta && f > hasta) return false;
+      if (!p.fecha) return false;
+      
+      // Convertimos la fecha de Supabase (texto ISO) a un objeto Date real
+      const fechaPedido = new Date(p.fecha);
+      
+      if (desde && fechaPedido < desde) return false;
+      if (hasta && fechaPedido > hasta) return false;
       return true;
     });
   }
@@ -204,9 +242,15 @@ function renderTabla() {
 
   tabla.querySelectorAll('button[data-id]').forEach(btn => {
     btn.onclick = async () => {
-      await updateDoc(doc(db, 'pedidos', btn.dataset.id), {
-        estado: btn.dataset.estado
-      });
+      // Actualizar el estado en Supabase
+      const { error } = await supabase
+        .from('pedidos')
+        .update({ estado: btn.dataset.estado })
+        .eq('id', btn.dataset.id);
+
+      if (error) {
+        alert('Error al actualizar el pedido');
+      }
     };
   });
 }

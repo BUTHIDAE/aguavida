@@ -1,12 +1,4 @@
-import { auth, db } from './firebase-config.js';
-import {
-  createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, sendPasswordResetEmail
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {
-  doc, setDoc, getDoc, collection, addDoc, serverTimestamp,
-  query, where, getDocs
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { supabase } from './supabase-config.js';
 
 // ⚠️ CAMBIA ESTE NÚMERO POR EL TUYO (formato internacional, sin + ni espacios)
 const WHATSAPP = "18296759264";
@@ -79,12 +71,18 @@ document.getElementById('footerWhatsapp').onclick = (e) => {
   abrirWhatsAppContacto();
 };
 
-// ========== AUTH STATE ==========
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    currentUser = user;
-    const snap = await getDoc(doc(db, 'usuarios', user.uid));
-    userData = snap.exists() ? snap.data() : {};
+// ========== AUTH STATE (SUPABASE) ==========
+supabase.auth.onAuthStateChange(async (event, session) => {
+  if (session && session.user) {
+    currentUser = session.user;
+    
+    const { data: perfil } = await supabase
+      .from('usuarios')
+      .select('*')
+      .eq('id', currentUser.id)
+      .single();
+
+    userData = perfil || {};
 
     authArea.innerHTML = `
       <a href="#" id="btnMisPedidos" style="color:#0b5e8a;font-weight:600;text-decoration:none;font-size:.9rem;">Mis pedidos</a>
@@ -103,7 +101,7 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById('btnNuevoPedido').onclick = () => openPedido();
     document.getElementById('btnLogout').onclick = async (e) => {
       e.preventDefault();
-      await signOut(auth);
+      await supabase.auth.signOut();
       location.reload();
     };
   } else {
@@ -118,7 +116,7 @@ onAuthStateChanged(auth, async (user) => {
 
     document.getElementById('btnLoginOpen').onclick = () => openModal(viewLogin);
   }
-}); // <-- AQUÍ ESTABA EL ERROR. Faltaba cerrar esta función.
+});
 
 // ========== MODAL ==========
 closeModal.onclick = () => modal.classList.add('hidden');
@@ -141,11 +139,15 @@ document.getElementById('btnLogin').onclick = async () => {
 
   if (!email || !pass) return showMsg('Completa todos los campos', 'error');
 
-  try {
-    await signInWithEmailAndPassword(auth, email, pass);
-    modal.classList.add('hidden');
-  } catch (e) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email,
+    password: pass,
+  });
+
+  if (error) {
     showMsg('Credenciales incorrectas', 'error');
+  } else {
+    modal.classList.add('hidden');
   }
 };
 
@@ -162,17 +164,38 @@ document.getElementById('btnRegister').onclick = async () => {
   if (pass.length < 6)
     return showMsg('La contraseña debe tener al menos 6 caracteres', 'error');
 
-  try {
-    const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    await setDoc(doc(db, 'usuarios', cred.user.uid), {
-      nombre, email, telefono: tel, direccion: dir,
-      rol: 'cliente', creado: serverTimestamp()
-    });
+  const { data: authData, error: authError } = await supabase.auth.signUp({
+    email: email,
+    password: pass,
+  });
+
+  if (authError) {
+    showMsg('Error al registrar: ' + authError.message, 'error');
+    return;
+  }
+
+  if (authData.user) {
+    const { error: dbError } = await supabase
+      .from('usuarios')
+      .insert([
+        {
+          id: authData.user.id,
+          nombre: nombre,
+          email: email,
+          telefono: tel,
+          direccion: dir,
+          rol: 'cliente'
+        }
+      ]);
+
+    if (dbError) {
+      console.error(dbError);
+      showMsg('Error al guardar el perfil', 'error');
+      return;
+    }
+
     modal.classList.add('hidden');
     alert('¡Cuenta creada! Ya puedes pedir.');
-  } catch (e) {
-    console.error(e);
-    showMsg(e.message.includes('email') ? 'Ese correo ya está registrado' : 'Error al registrar', 'error');
   }
 };
 
@@ -246,7 +269,6 @@ function generarFacturaPDF(pedido) {
   const total = pedido.total;
   const numFactura = `AV-${Date.now().toString().slice(-8)}`;
 
-  // ----- ENCABEZADO con banda azul -----
   doc.setFillColor(42, 157, 244);
   doc.rect(0, 0, pageW, 35, 'F');
 
@@ -269,7 +291,6 @@ function generarFacturaPDF(pedido) {
   doc.text('No. ' + numFactura, pageW - margen, 22, { align: 'right' });
   doc.text(new Date().toLocaleString('es-DO'), pageW - margen, 28, { align: 'right' });
 
-  // ----- DATOS DEL CLIENTE -----
   let y = 50;
   doc.setTextColor(11, 53, 80);
   doc.setFontSize(12);
@@ -289,7 +310,6 @@ function generarFacturaPDF(pedido) {
   y += 5;
   doc.text(`Horario: ${pedido.horario}`, margen, y);
 
-  // ----- TABLA DE PRODUCTOS -----
   y += 12;
 
   doc.setFillColor(230, 244, 255);
@@ -317,7 +337,6 @@ function generarFacturaPDF(pedido) {
   doc.line(margen, y, pageW - margen, y);
   y += 8;
 
-  // ----- TOTAL -----
   doc.setFillColor(240, 249, 255);
   doc.rect(120, y - 6, pageW - margen - 120, 14, 'F');
 
@@ -330,7 +349,6 @@ function generarFacturaPDF(pedido) {
   doc.setTextColor(31, 138, 192);
   doc.text(formatoMoneda(total), pageW - margen - 3, y + 3, { align: 'right' });
 
-  // ----- NOTAS -----
   if (pedido.notas) {
     y += 20;
     doc.setFontSize(10);
@@ -344,7 +362,6 @@ function generarFacturaPDF(pedido) {
     doc.text(notaLines, margen, y);
   }
 
-  // ----- PIE -----
   doc.setFontSize(9);
   doc.setTextColor(120, 140, 155);
   doc.text(
@@ -371,44 +388,45 @@ document.getElementById('btnPedir').onclick = async () => {
   const total = carrito.reduce((s, it) => s + it.precio * it.cantidad, 0);
   const totalItems = carrito.reduce((s, it) => s + it.cantidad, 0);
 
-  try {
-    const pedido = {
-      uid: currentUser.uid,
-      nombre: userData.nombre,
-      telefono: userData.telefono,
-      email: userData.email,
-      direccion: dir,
-      items: carrito.map(i => ({ ...i })),
-      totalItems,
-      total,
-      horario,
-      notas,
-      estado: 'pendiente',
-      fecha: serverTimestamp()
-    };
+  const pedido = {
+    uid: currentUser.id,
+    nombre: userData.nombre,
+    telefono: userData.telefono,
+    email: userData.email,
+    direccion: dir,
+    items: carrito.map(i => ({ ...i })),
+    totalitems: totalItems,
+    total: total,
+    horario: horario,
+    notas: notas,
+    estado: 'pendiente'
+  };
 
-    await addDoc(collection(db, 'pedidos'), pedido);
-    const numFactura = generarFacturaPDF(pedido);
+  const { error } = await supabase.from('pedidos').insert([pedido]);
 
-    const mensaje =
-      `*${NEGOCIO.nombre} — Nuevo pedido*%0A%0A` +
-      `Hola, acabo de generar mi factura *${numFactura}* por un total de *${formatoMoneda(total)}*.%0A%0A` +
-      `Adjunto el PDF de la factura 📎%0A%0A` +
-      `_Gracias!_`;
-
-    showMsg('✅ Factura descargada. Abriendo WhatsApp...');
-
-    setTimeout(() => {
-      window.open(`https://wa.me/${WHATSAPP}?text=${mensaje}`, '_blank');
-      modal.classList.add('hidden');
-    }, 1500);
-  } catch (e) {
-    console.error(e);
+  if (error) {
+    console.error(error);
     showMsg('Error al guardar el pedido', 'error');
+    return;
   }
+
+  const numFactura = generarFacturaPDF(pedido);
+
+  const mensaje =
+    `*${NEGOCIO.nombre} — Nuevo pedido*%0A%0A` +
+    `Hola, acabo de generar mi factura *${numFactura}* por un total de *${formatoMoneda(total)}*.%0A%0A` +
+    `Adjunto el PDF de la factura 📎%0A%0A` +
+    `_Gracias!_`;
+
+  showMsg('✅ Factura descargada. Abriendo WhatsApp...');
+
+  setTimeout(() => {
+    window.open(`https://wa.me/${WHATSAPP}?text=${mensaje}`, '_blank');
+    modal.classList.add('hidden');
+  }, 1500);
 };
 
-// ========== OLVIDÉ MI CONTRASEÑA ==========
+// ========== OLVIDÉ MI CONTRASEÑA (ADAPTADO A SUPABASE) ==========
 document.getElementById('goForgot').onclick = (e) => {
   e.preventDefault();
   showView(viewForgot);
@@ -424,20 +442,14 @@ document.getElementById('btnForgot').onclick = async () => {
 
   if (!email) return showMsg('Escribe tu correo', 'error');
 
-  try {
-    await sendPasswordResetEmail(auth, email);
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+
+  if (error) {
+    showMsg('Error al enviar. Intenta de nuevo.', 'error');
+  } else {
     showMsg('✅ Revisa tu correo. Te enviamos un enlace para restablecer tu contraseña.');
     document.getElementById('forgotEmail').value = '';
     setTimeout(() => showView(viewLogin), 3000);
-  } catch (e) {
-    console.error(e);
-    if (e.code === 'auth/user-not-found') {
-      showMsg('No existe una cuenta con ese correo', 'error');
-    } else if (e.code === 'auth/invalid-email') {
-      showMsg('El correo no es válido', 'error');
-    } else {
-      showMsg('Error al enviar. Intenta de nuevo.', 'error');
-    }
   }
 };
 
@@ -536,12 +548,12 @@ if (menuToggle && menuNav) {
   iniciarAutoplay();
 })();
 
-// ========== BOTONES "PEDIR" DEL CARRUSEL ==========
+// ========== BOTONES "PEDIR" DEL CARRUSEL (ADAPTADO A SUPABASE) ==========
 document.querySelectorAll('.cta-pedir').forEach(btn => {
   btn.onclick = () => {
-    if (auth.currentUser) {
+    if (currentUser) {
       if (userData && userData.nombre) openPedido();
-      else setTimeout(() => openPedido(), 300);
+      else setTimeout(() => openPedido(), 500);
     } else {
       openModal(viewRegister);
     }
@@ -555,69 +567,55 @@ async function abrirHistorial() {
   
   openModal(viewHistorial);
 
-  try {
-    const q = query(
-      collection(db, 'pedidos'),
-      where('uid', '==', currentUser.uid)
-    );
-    const snapshot = await getDocs(q);
+  const { data: pedidos, error } = await supabase
+    .from('pedidos')
+    .select('*')
+    .eq('uid', currentUser.id)
+    .order('fecha', { ascending: false });
 
-    if (snapshot.empty) {
-      contenedor.innerHTML = `<div class="historial-vacio"><i class="fas fa-box-open"></i> Aún no tienes pedidos.</div>`;
-      return;
+  if (error || !pedidos) {
+    contenedor.innerHTML = `<div class="historial-vacio" style="color:#a02020;"><i class="fas fa-exclamation-triangle"></i> Error al cargar pedidos.</div>`;
+    return;
+  }
+
+  if (pedidos.length === 0) {
+    contenedor.innerHTML = `<div class="historial-vacio"><i class="fas fa-box-open"></i> Aún no tienes pedidos.</div>`;
+    return;
+  }
+
+  contenedor.innerHTML = pedidos.map(p => {
+    const fecha = new Date(p.fecha).toLocaleString('es-DO', {
+      day: '2-digit', month: '2-digit', year: '2-digit',
+      hour: '2-digit', minute: '2-digit'
+    });
+
+    const iconos = {
+      pendiente: '<i class="fas fa-clock" style="color:#856404;"></i>',
+      entregado: '<i class="fas fa-check-circle" style="color:#186b4b;"></i>',
+      credito: '<i class="fas fa-credit-card" style="color:#6d28d9;"></i>',
+      cancelado: '<i class="fas fa-times-circle" style="color:#a02020;"></i>'
+    };
+    const icono = iconos[p.estado] || '<i class="fas fa-circle"></i>';
+
+    let productosHTML = '';
+    if (p.items && Array.isArray(p.items)) {
+      productosHTML = p.items.map(i => `${i.cantidad}× ${i.nombre}`).join('<br>');
     }
 
-    // Convertir a array y ordenar por fecha descendente
-    const pedidos = snapshot.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => {
-        const fa = a.fecha?.toDate?.() || new Date(0);
-        const fb = b.fecha?.toDate?.() || new Date(0);
-        return fb - fa;
-      });
-
-    contenedor.innerHTML = pedidos.map(p => {
-      const fecha = p.fecha?.toDate?.().toLocaleString('es-DO', {
-        day: '2-digit', month: '2-digit', year: '2-digit',
-        hour: '2-digit', minute: '2-digit'
-      }) || '—';
-
-      // Icono según el estado
-      const iconos = {
-        pendiente: '<i class="fas fa-clock" style="color:#856404;"></i>',
-        entregado: '<i class="fas fa-check-circle" style="color:#186b4b;"></i>',
-        credito: '<i class="fas fa-credit-card" style="color:#6d28d9;"></i>',
-        cancelado: '<i class="fas fa-times-circle" style="color:#a02020;"></i>'
-      };
-      const icono = iconos[p.estado] || '<i class="fas fa-circle"></i>';
-
-      // Lista de productos
-      let productosHTML = '';
-      if (p.items && Array.isArray(p.items)) {
-        productosHTML = p.items.map(i => `${i.cantidad}× ${i.nombre}`).join('<br>');
-      } else if (p.cantidad) {
-        productosHTML = `${p.cantidad}× Garrafón 20L`;
-      }
-
-      return `
-        <div class="historial-item">
-          <div class="historial-header">
-            <span class="historial-fecha">${fecha}</span>
-            <span class="historial-estado estado ${p.estado}">${icono} ${p.estado}</span>
-          </div>
-          <div class="historial-productos">${productosHTML || '—'}</div>
-          <div class="historial-footer">
-            <span>Total: <strong>$${p.total || p.precio || 0}</strong></span>
-            <span style="font-size:.8rem;color:#8aa9bd;">${p.horario || ''}</span>
-          </div>
+    return `
+      <div class="historial-item">
+        <div class="historial-header">
+          <span class="historial-fecha">${fecha}</span>
+          <span class="historial-estado estado ${p.estado}">${icono} ${p.estado}</span>
         </div>
-      `;
-    }).join('');
-
-  } catch (err) {
-    console.error(err);
-    contenedor.innerHTML = `<div class="historial-vacio" style="color:#a02020;"><i class="fas fa-exclamation-triangle"></i> Error al cargar pedidos.</div>`;
-  }
+        <div class="historial-productos">${productosHTML || '—'}</div>
+        <div class="historial-footer">
+          <span>Total: <strong>$${p.total || 0}</strong></span>
+          <span style="font-size:.8rem;color:#8aa9bd;">${p.horario || ''}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 // Botón para cerrar el historial
