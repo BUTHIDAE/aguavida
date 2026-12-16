@@ -70,30 +70,15 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 function iniciarPanel() {
   loginAdmin.classList.add('hidden');
   panelAdmin.classList.remove('hidden');
-
-  // Traer los pedidos de Supabase
-  const cargarPedidos = async () => {
-    const { data, error } = await supabase
-      .from('pedidos')
-      .select('*')
-      .order('fecha', { ascending: false });
-
-    if (!error && data) {
-      pedidos = data;
-      renderTabla();
-    }
-  };
-
-  // Cargar por primera vez
   cargarPedidos();
 
-  // Escuchar cambios en tiempo real (si un cliente hace un pedido, se actualiza solo)
-  supabase
-    .channel('custom-all-channel')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, payload => {
+  const channel = supabase
+    .channel('cambios-pedidos')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, () => {
       cargarPedidos();
-    })
-    .subscribe();
+    });
+
+  channel.subscribe();
 }
 
 // ========== HELPERS DE FECHA ==========
@@ -363,3 +348,7 @@ function mostrarVentas() {
 
 if (tabPedidos) tabPedidos.onclick = mostrarPedidos;
 if (tabVentas) tabVentas.onclick = mostrarVentas;
+
+
+// Exponer globalmente
+window.cargarPedidos = cargarPedidos;

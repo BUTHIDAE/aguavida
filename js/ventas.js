@@ -40,6 +40,26 @@ style.textContent = `
   .resumen-productos { margin-top: 1.5rem; padding: 1.2rem; background: #f9fdff; border: 1px solid #cde3f0; border-radius: 12px; display: flex; gap: 2rem; font-weight: 600; color: #0b5e8a; font-size: 0.95rem; }
   .resumen-productos span { display: flex; align-items: center; gap: 8px; }
 `;
+
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'ventaCantidad' || e.target.id === 'ventaPrecio') calcularSubtotalVenta();
+});
+
+// ========== ENTER PARA GUARDAR VENTA ==========
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+
+  const id = document.activeElement.id;
+
+  // Si está en cantidad, precio o descripción de "Otros", guardar
+  if (['ventaCantidad', 'ventaPrecio', 'ventaDescripcion'].includes(id)) {
+    e.preventDefault();
+    if (typeof window.registrarVentaPlanta === 'function') {
+      window.registrarVentaPlanta();
+    }
+  }
+});
 document.head.appendChild(style);
 
 // Inicializar el input de fecha con el día de hoy
@@ -103,10 +123,23 @@ window.registrarVentaPlanta = async () => {
   const metodo = document.getElementById('ventaMetodo').value;
   const desc = document.getElementById('ventaDescripcion')?.value || '';
 
-  if (!cant || cant <= 0 || !precio || precio <= 0) return alert('Cantidad y precio válidos');
-  if (prod === 'Otros' && !desc.trim()) return alert('Escribe la descripción');
+  if (!cant || cant <= 0 || !precio || precio <= 0) {
+    alert('Cantidad y precio válidos');
+    return;
+  }
+  if (prod === 'Otros' && !desc.trim()) {
+    alert('Escribe la descripción');
+    return;
+  }
 
-  const { data: userData } = await supabase.auth.getUser();
+  // CORRECTO: getUser() devuelve { data: { user } }
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    alert('Tu sesión ha expirado. Vuelve a iniciar sesión como admin.');
+    return;
+  }
+
   const { error } = await supabase.from('ventas_planta').insert([{
     producto: prod,
     cantidad: cant,
@@ -114,17 +147,22 @@ window.registrarVentaPlanta = async () => {
     total: cant * precio,
     metodo_pago: metodo,
     descripcion: desc,
-    creado_por: userData.user.id
+    creado_por: user.id   // ← ahora sí existe
   }]);
 
-  if (error) return alert('Error: ' + error.message);
+  if (error) {
+    alert('Error al guardar: ' + error.message);
+    return;
+  }
 
+  // Limpiar formulario
   document.getElementById('ventaCantidad').value = 1;
   document.getElementById('ventaPrecio').value = '';
   document.getElementById('ventaDescripcion').value = '';
   document.getElementById('ventaSubtotal').textContent = '$0.00';
   cambiarProductoVenta();
-  await cargarVentasDia();
+
+  await cargarVentasHoy();
 };
 
 // Cargar ventas de la fecha seleccionada
