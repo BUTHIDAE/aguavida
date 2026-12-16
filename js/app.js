@@ -113,10 +113,11 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 
     document.getElementById('btnNuevoPedido').onclick = () => openPedido();
     document.getElementById('btnLogout').onclick = async (e) => {
-      e.preventDefault();
-      await supabase.auth.signOut();
-      location.reload();
-    };
+  e.preventDefault();
+  if (!confirm('¿Está seguro que desea salir?')) return;
+  await supabase.auth.signOut();
+  location.reload();
+};
   } else {
     currentUser = null;
     userData = null;
@@ -215,6 +216,50 @@ document.getElementById('btnRegister').onclick = async () => {
     alert('¡Cuenta creada! Ya puedes pedir.');
   }
 };
+
+// ========== ENTER PARA ENVIAR ==========
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+
+  // Login
+  if (document.activeElement.id === 'loginEmail' || document.activeElement.id === 'loginPass') {
+    e.preventDefault();
+    document.getElementById('btnLogin').click();
+  }
+
+  // Registro
+  if (['regNombre', 'regEmail', 'regTel', 'regDir', 'regPass'].includes(document.activeElement.id)) {
+    e.preventDefault();
+    document.getElementById('btnRegister').click();
+  }
+
+  // Recuperar contraseña
+  if (document.activeElement.id === 'forgotEmail') {
+    e.preventDefault();
+    document.getElementById('btnForgot').click();
+  }
+
+  // Agregar producto al carrito
+  if (document.activeElement.id === 'prodCantidad' || document.activeElement.id === 'prodSelect') {
+    e.preventDefault();
+    document.getElementById('btnAgregar').click();
+  }
+
+  // Enviar pedido
+  if (document.activeElement.id === 'pedidoDir' || document.activeElement.id === 'pedidoNotas') {
+    e.preventDefault();
+    document.getElementById('btnPedir').click();
+  }
+});
+
+// Enter en el login del admin
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (document.activeElement.id === 'adminEmail' || document.activeElement.id === 'adminPass') {
+    e.preventDefault();
+    document.getElementById('btnAdminLogin').click();
+  }
+});
 
 // ========== CARRITO ==========
 function renderCarrito() {

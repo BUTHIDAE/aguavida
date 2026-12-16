@@ -241,18 +241,16 @@ function renderTabla() {
   }).join('');
 
   tabla.querySelectorAll('button[data-id]').forEach(btn => {
-    btn.onclick = async () => {
-      // Actualizar el estado en Supabase
-      const { error } = await supabase
-        .from('pedidos')
-        .update({ estado: btn.dataset.estado })
-        .eq('id', btn.dataset.id);
-
-      if (error) {
-        alert('Error al actualizar el pedido');
-      }
-    };
-  });
+  btn.onclick = async () => {
+    const estado = btn.dataset.estado;
+    if (estado === 'cancelado' && !confirm('¿Está seguro que desea cancelar este pedido?')) return;
+    await supabase
+      .from('pedidos')
+      .update({ estado: estado })
+      .eq('id', btn.dataset.id);
+    cargarPedidos();
+  };
+});
 }
 
 // ========== BUSCADOR ==========
