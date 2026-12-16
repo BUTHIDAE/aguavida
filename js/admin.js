@@ -81,6 +81,23 @@ function iniciarPanel() {
   channel.subscribe();
 }
 
+async function cargarPedidos() {
+  const { data, error } = await supabase
+    .from('pedidos')
+    .select('*')
+    .order('fecha', { ascending: false });
+
+  if (error) {
+    console.error('Error al cargar pedidos:', error);
+    return;
+  }
+
+  pedidos = data || [];
+  renderTabla();
+}
+
+window.cargarPedidos = cargarPedidos;
+
 // ========== HELPERS DE FECHA ==========
 function inicioDia(d) {
   const x = new Date(d);
