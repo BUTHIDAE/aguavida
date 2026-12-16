@@ -798,3 +798,25 @@ th {
     left: 50%;
   }
 }
+
+
+/* Botón eliminar en ventas planta */
+#tablaVentasPlanta .btn-x {
+  background: #fde2e2;
+  color: #a02020;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s;
+}
+#tablaVentasPlanta .btn-x:hover {
+  background: #f5b5b5;
+  transform: scale(1.05);
+}

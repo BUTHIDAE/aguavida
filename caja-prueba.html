@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cierre de Caja - Prueba</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #1f8ac0;
+      --bg: #f0f9ff;
+      --text: #0b3550;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2rem; }
+    
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { margin-bottom: 2rem; color: #083c5c; display: flex; align-items: center; gap: 10px; font-size: 1.8rem; }
+    
+    /* Tarjetas de Resumen */
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: #fff;
+      padding: 1.5rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px -10px rgba(0, 80, 130, 0.15);
+    }
+    .card h3 { font-size: 0.85rem; color: #417e9e; font-weight: 600; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;}
+    .card .amount { font-size: 2.2rem; font-weight: 800; }
+    .card.app { border-left: 5px solid #2a9df4; }
+    .card.ventanilla { border-left: 5px solid #10b981; }
+    .card.total { background: #083c5c; color: white; border-left: 5px solid #fbbf24; }
+    .card.total h3 { color: #8ec9f0; }
+    .card.total .amount { color: white; }
+    
+    /* Formulario */
+    .form-section {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px -10px rgba(0, 80, 130, 0.15);
+      margin-bottom: 2rem;
+    }
+    .form-section h2 { margin-bottom: 1.5rem; font-size: 1.2rem; color: #083c5c; display: flex; align-items: center; gap: 10px;}
+    
+    /* Estructura de formulario */
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .form-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1.5fr;
+      gap: 1rem;
+    }
+    
+    .form-row-bottom {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1fr auto;
+      gap: 1rem;
+      align-items: end;
+      padding-top: 1.5rem;
+      border-top: 1px dashed #cde3f0;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: #417e9e; }
+    .form-group input, .form-group select {
+      padding: 0.8rem 1rem;
+      border: 1.5px solid #cde3f0;
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+      font-family: inherit;
+      background: #f9fdff;
+      transition: 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); background: #fff; }
+    
+    /* Caja oculta para "Otros" */
+    .otros-group {
+      display: none;
+      animation: slideDown 0.3s ease forwards;
+    }
+    .otros-group.visible { display: flex; }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Estilo especial para el Subtotal */
+    .subtotal-box {
+      background: #eef8ff;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      border: 1.5px solid #b8dcf5;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    button {
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: white;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1rem;
+      height: 100%;
+      width: 100%;
+    }
+    button:hover { background: #0b5e8a; transform: translateY(-2px); }
+    
+    /* Tabla de ventas manuales */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #e6f4ff; font-size: 0.9rem; }
+    th { color: #417e9e; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .btn-delete { background: #fde2e2; color: #a02020; padding: 0.5rem; border-radius: 8px; cursor: pointer; border: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; transition: 0.2s;}
+    .btn-delete:hover { background: #f5b5b5; transform: scale(1.05); }
+
+    /* Resumen de salida de productos */
+    .resumen-productos {
+      margin-top: 1.5rem;
+      padding: 1.2rem;
+      background: #f9fdff;
+      border: 1px solid #cde3f0;
+      border-radius: 12px;
+      display: flex;
+      gap: 2rem;
+      font-weight: 600;
+      color: #0b5e8a;
+      font-size: 0.95rem;
+    }
+    .resumen-productos span { display: flex; align-items: center; gap: 8px; }
+
+    @media (max-width: 800px) {
+      .form-row { grid-template-columns: 1fr 1fr; }
+      .form-row > :first-child { grid-column: span 2; }
+      .form-row-bottom { grid-template-columns: 1fr; }
+      .resumen-productos { flex-direction: column; gap: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1><i class="fas fa-cash-register"></i> Cierre de Caja (Prueba)</h1>
+
+  <!-- Resumen -->
+  <div class="resumen-grid">
+    <div class="card app">
+      <h3>Ingresos App (Hoy)</h3>
+      <div class="amount" id="totalApp">$0</div>
+    </div>
+    <div class="card ventanilla">
+      <h3>Ingresos Ventanilla</h3>
+      <div class="amount" id="totalVentanilla">$0.00</div>
+    </div>
+    <div class="card total">
+      <h3>Total en Caja</h3>
+      <div class="amount" id="totalCaja">$0.00</div>
+    </div>
+  </div>
+
+  <!-- Formulario para ventanilla -->
+  <div class="form-section">
+    <h2><i class="fas fa-plus-circle"></i> Registrar Venta en Ventanilla</h2>
+    
+    <div class="form-grid">
+      
+      <!-- Fila de arriba: Producto, Cantidad, Precio -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Producto</label>
+          <select id="producto" onchange="cambiarProducto()">
+            <option value="Botellón Lleno 5GL">Botellón Lleno 5GL</option>
+            <option value="Botellón Vacío 5GL">Botellón Vacío 5GL</option>
+            <option value="Otros">Otros (Especificar)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cantidad</label>
+          <input type="number" id="cantidad" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label>Precio Unit. ($)</label>
+          <input type="number" id="precio" placeholder="Ej: 50" min="1" step="any">
+        </div>
+      </div>
+
+      <!-- Fila de abajo: Descripción, Método, Subtotal, Botón -->
+      <div class="form-row-bottom" id="filaBottom">
+        
+        <!-- Campo de descripción oculto por defecto -->
+        <div class="form-group otros-group" id="grupoOtros">
+          <label>Descripción del artículo</label>
+          <input type="text" id="descripcion" placeholder="Ej: Manguera, tapa, etc...">
+        </div>
+
+        <div class="form-group">
+          <label>Método</label>
+          <select id="metodo">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+            <option value="Tarjeta">Tarjeta</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Subtotal</label>
+          <div class="subtotal-box" id="subtotal">$0.00</div>
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label> <!-- Espacio para alinear el botón -->
+          <button onclick="agregarVenta()"><i class="fas fa-save"></i> Agregar</button>
+        </div>
+      </div>
+
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Hora</th>
+          <th>Producto</th>
+          <th>Cant.</th>
+          <th>Precio U.</th>
+          <th>Total</th>
+          <th>Método</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tablaVentas">
+        <!-- Aquí se cargan las ventas -->
+      </tbody>
+    </table>
+
+    <!-- Resumen de botellones que salieron -->
+    <div class="resumen-productos">
+      <span><i class="fas fa-bottle-water"></i> Llenos vendidos: <span id="countLlenos">0</span></span>
+      <span><i class="fas fa-recycle"></i> Vacíos vendidos: <span id="countVacios">0</span></span>
+      <span><i class="fas fa-box-open"></i> Otros artículos: <span id="countOtros">0</span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ventasAppSimuladas = [
+    { total: 50, estado: 'entregado' },
+    { total: 45, estado: 'entregado' },
+    { total: 200, estado: 'entregado' },
+    { total: 100, estado: 'credito' },
+    { total: 50, estado: 'cancelado' }
+  ];
+
+  const totalApp = ventasAppSimuladas
+    .filter(v => v.estado === 'entregado')
+    .reduce((sum, v) => sum + v.total, 0);
+
+  document.getElementById('totalApp').textContent = `$${totalApp}`;
+
+  let ventasVentanilla = [];
+
+  // Calcular subtotal en tiempo real
+  document.getElementById('cantidad').addEventListener('input', calcularSubtotal);
+  document.getElementById('precio').addEventListener('input', calcularSubtotal);
+
+  function calcularSubtotal() {
+    const cant = parseFloat(document.getElementById('cantidad').value) || 0;
+    const precio = parseFloat(document.getElementById('precio').value) || 0;
+    const subtotal = cant * precio;
+    document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+  }
+
+  // Mostrar/Ocultar campo de descripción
+  function cambiarProducto() {
+    const prod = document.getElementById('producto').value;
+    const grupoOtros = document.getElementById('grupoOtros');
+    const inputDesc = document.getElementById('descripcion');
+    const filaBottom = document.getElementById('filaBottom');
+
+    if (prod === 'Otros') {
+      grupoOtros.classList.add('visible');
+      // Ajustar el grid para que quepa el nuevo campo
+      filaBottom.style.gridTemplateColumns = '2fr 2fr 1.5fr 1fr auto';
+      setTimeout(() => inputDesc.focus(), 100);
+    } else {
+      grupoOtros.classList.remove('visible');
+      // Volver al grid original
+      filaBottom.style.gridTemplateColumns = '2fr 1.5fr 1fr auto';
+      inputDesc.value = '';
+    }
+  }
+
+  function renderizar() {
+    const tbody = document.getElementById('tablaVentas');
+    tbody.innerHTML = '';
+
+    let totalVentanilla = 0;
+    let countLlenos = 0;
+    let countVacios = 0;
+    let countOtros = 0;
+
+    ventasVentanilla.forEach((venta, index) => {
+      totalVentanilla += venta.totalVenta;
+      
+      if (venta.producto === 'Botellón Lleno 5GL') countLlenos += venta.cantidad;
+      else if (venta.producto === 'Botellón Vacío 5GL') countVacios += venta.cantidad;
+      else countOtros += venta.cantidad;
+
+      const nombreProd = venta.producto === 'Otros' ? `Otros: ${venta.descripcion}` : venta.producto;
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${venta.hora}</td>
+          <td>${nombreProd}</td>
+          <td>${venta.cantidad}</td>
+          <td>$${venta.precio}</td>
+          <td style="font-weight:600;">$${venta.totalVenta.toFixed(2)}</td>
+          <td>${venta.metodo}</td>
+          <td><button class="btn-delete" onclick="eliminarVenta(${index})"><i class="fas fa-trash"></i></button></td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('totalVentanilla').textContent = `$${totalVentanilla.toFixed(2)}`;
+    document.getElementById('totalCaja').textContent = `$${(totalApp + totalVentanilla).toFixed(2)}`;
+    
+    document.getElementById('countLlenos').textContent = countLlenos;
+    document.getElementById('countVacios').textContent = countVacios;
+    document.getElementById('countOtros').textContent = countOtros;
+  }
+
+  function agregarVenta() {
+    const producto = document.getElementById('producto').value;
+    const cantidad = parseInt(document.getElementById('cantidad').value);
+    const precio = parseFloat(document.getElementById('precio').value);
+    const metodo = document.getElementById('metodo').value;
+    const descripcion = document.getElementById('descripcion').value;
+
+    if (isNaN(cantidad) || cantidad <= 0 || isNaN(precio) || precio <= 0) {
+      alert('Por favor ingresa una cantidad y un precio válidos');
+      return;
+    }
+
+    if (producto === 'Otros' && !descripcion.trim()) {
+      alert('Por favor escribe la descripción de "Otros"');
+      return;
+    }
+
+    const hora = new Date().toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' });
+    const totalVenta = cantidad * precio;
+
+    ventasVentanilla.push({ producto, cantidad, precio, totalVenta, metodo, descripcion, hora });
+    
+    // Limpiar formulario
+    document.getElementById('cantidad').value = 1;
+    document.getElementById('precio').value = '';
+    document.getElementById('descripcion').value = '';
+    document.getElementById('subtotal').textContent = '$0.00';
+    
+    // Si estaba en "Otros", ocultarlo de nuevo
+    if (producto === 'Otros') {
+      document.getElementById('producto').value = 'Botellón Lleno 5GL';
+      cambiarProducto();
+    }
+
+    renderizar();
+  }
+
+  function eliminarVenta(index) {
+    ventasVentanilla.splice(index, 1);
+    renderizar();
+  }
+
+  renderizar();
+</script>
+
+</body>
+</html>

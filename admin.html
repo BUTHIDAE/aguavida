@@ -32,7 +32,13 @@
 
   <!-- PANEL ADMIN -->
   <div id="panelAdmin" class="admin-wrap hidden">
-    <h1><i class="fas fa-clipboard-list"></i> Pedidos</h1>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+  <h1 style="margin:0;"><i class="fas fa-chart-line"></i> Panel de Control</h1>
+  <div style="display:flex; gap:10px;">
+    <button id="tabPedidos" class="btn-primary" style="padding:.6rem 1.2rem; font-size:.9rem;">Pedidos App</button>
+    <button id="tabVentas" class="btn-undo" style="padding:.6rem 1.2rem; font-size:.9rem; border:none; cursor:pointer; border-radius:40px; font-weight:700;">Ventas en Planta</button>
+  </div>
+</div>
 
     <!-- Buscador -->
     <div class="buscador">
@@ -94,8 +100,62 @@
         <tbody id="tablaPedidos"></tbody>
       </table>
     </div>
+    <!-- SECCIÓN DE VENTAS EN PLANTA (Oculta por defecto) -->
+<div id="seccionVentas" class="hidden">
+  <!-- Filtro de fecha para ventas en planta -->
+<div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem; background:#f9fdff; padding:.8rem 1rem; border:1.5px solid #cde3f0; border-radius:16px;">
+  <label style="font-weight:600; color:#417e9e; font-size:.9rem;">
+    <i class="fas fa-calendar-alt"></i> Fecha de ventas:
+  </label>
+  <input type="date" id="ventaFechaFiltro" style="padding:.5rem .8rem; border:1.5px solid #cde3f0; border-radius:10px; font-family:inherit; color:#0b3550; background:#fff;">
+  <button id="btnVentaHoy" class="btn-undo" style="padding:.5rem 1rem; border:none; border-radius:30px; cursor:pointer; font-weight:600;">Hoy</button>
+  <button id="btnVentaAyer" class="btn-undo" style="padding:.5rem 1rem; border:none; border-radius:30px; cursor:pointer; font-weight:600;">Ayer</button>
+</div>
+  <div class="resumen-grid">
+    <div class="card app"><h3>Ingresos App (Hoy)</h3><div class="amount" id="cajaTotalApp">$0</div></div>
+    <div class="card ventanilla"><h3>Ingresos Ventanilla</h3><div class="amount" id="cajaTotalPlanta">$0</div></div>
+    <div class="card total"><h3>Total en Caja</h3><div class="amount" id="cajaTotalGeneral">$0</div></div>
+  </div>
+
+  <div class="form-section">
+    <h2><i class="fas fa-plus-circle"></i> Registrar Venta en Ventanilla</h2>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-group"><label>Producto</label>
+          <select id="ventaProducto" onchange="cambiarProductoVenta()">
+            <option value="Botellón Lleno 5GL">Botellón Lleno 5GL</option>
+            <option value="Botellón Vacío 5GL">Botellón Vacío 5GL</option>
+            <option value="Otros">Otros (Especificar)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Cantidad</label><input type="number" id="ventaCantidad" value="1" min="1"></div>
+        <div class="form-group"><label>Precio Unit. ($)</label><input type="number" id="ventaPrecio" placeholder="Ej: 50" min="1" step="any"></div>
+      </div>
+      <div class="form-row-bottom" id="filaBottom">
+        <div class="form-group otros-group" id="grupoOtrosVenta"><label>Descripción</label><input type="text" id="ventaDescripcion" placeholder="Detalle..."></div>
+        <div class="form-group"><label>Método</label>
+          <select id="ventaMetodo"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option></select>
+        </div>
+        <div class="form-group"><label>Subtotal</label><div class="subtotal-box" id="ventaSubtotal">$0.00</div></div>
+        <div class="form-group"><label>&nbsp;</label><button class="btn-add-venta" onclick="registrarVentaPlanta()"><i class="fas fa-save"></i> Agregar</button></div>
+      </div>
+    </div>
+
+    <table class="tabla-ventas">
+      <thead><tr><th>Hora</th><th>Producto</th><th>Cant.</th><th>Precio U.</th><th>Total</th><th>Método</th><th></th></tr></thead>
+      <tbody id="tablaVentasPlanta"></tbody>
+    </table>
+
+    <div class="resumen-productos">
+      <span><i class="fas fa-bottle-water"></i> Llenos vendidos: <span id="contLlenos">0</span></span>
+      <span><i class="fas fa-recycle"></i> Vacíos vendidos: <span id="contVacios">0</span></span>
+      <span><i class="fas fa-box-open"></i> Otros artículos: <span id="contOtros">0</span></span>
+    </div>
+  </div>
+</div>
   </div>
 
   <script type="module" src="js/admin.js"></script>
+  <script type="module" src="js/ventas.js"></script>
 </body>
 </html>

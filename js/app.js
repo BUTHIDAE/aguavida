@@ -73,9 +73,12 @@ document.getElementById('footerWhatsapp').onclick = (e) => {
 
 // ========== AUTH STATE (SUPABASE) ==========
 supabase.auth.onAuthStateChange(async (event, session) => {
+  const adminLink = document.getElementById('adminLink');
+
   if (session && session.user) {
     currentUser = session.user;
     
+    // Buscar los datos del usuario en la tabla 'usuarios'
     const { data: perfil } = await supabase
       .from('usuarios')
       .select('*')
@@ -84,6 +87,16 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 
     userData = perfil || {};
 
+    // Lógica para el botón del footer (Solo visible para admin)
+    if (adminLink) {
+      if (userData.rol === 'admin') {
+        adminLink.classList.remove('hidden');
+      } else {
+        adminLink.classList.add('hidden');
+      }
+    }
+
+    // Renderizar la barra de navegación
     authArea.innerHTML = `
       <a href="#" id="btnMisPedidos" style="color:#0b5e8a;font-weight:600;text-decoration:none;font-size:.9rem;">Mis pedidos</a>
       <span style="color:#0b5e8a;font-weight:600;">Hola, ${userData.nombre?.split(' ')[0] || 'cliente'}</span>
@@ -107,7 +120,11 @@ supabase.auth.onAuthStateChange(async (event, session) => {
   } else {
     currentUser = null;
     userData = null;
+    
+    // Ocultar botón de admin si no hay sesión
+    if (adminLink) adminLink.classList.add('hidden'); 
 
+    // Renderizar botón de Entrar en la barra
     authArea.innerHTML = `
       <button class="btn-primary" id="btnLoginOpen" style="padding:.5rem 1.2rem;font-size:.9rem;">
         <i class="fas fa-user"></i> Entrar
@@ -389,18 +406,19 @@ document.getElementById('btnPedir').onclick = async () => {
   const totalItems = carrito.reduce((s, it) => s + it.cantidad, 0);
 
   const pedido = {
-    uid: currentUser.id,
-    nombre: userData.nombre,
-    telefono: userData.telefono,
-    email: userData.email,
-    direccion: dir,
-    items: carrito.map(i => ({ ...i })),
-    totalitems: totalItems,
-    total: total,
-    horario: horario,
-    notas: notas,
-    estado: 'pendiente'
-  };
+  uid: currentUser.id,
+  nombre: userData.nombre,
+  telefono: userData.telefono,
+  email: userData.email,
+  direccion: dir,
+  items: carrito.map(i => ({ ...i })),
+  totalitems: totalItems,
+  total: total,
+  horario: horario,
+  notas: notas,
+  estado: 'pendiente'
+  // Si tienes una línea "fecha: serverTimestamp()" o "fecha: new Date()", bórrala
+};
 
   const { error } = await supabase.from('pedidos').insert([pedido]);
 

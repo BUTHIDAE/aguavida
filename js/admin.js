@@ -195,10 +195,10 @@ function renderTabla() {
   }
 
   tabla.innerHTML = filtrados.map(p => {
-    const fecha = p.fecha?.toDate?.().toLocaleString('es-DO', {
-      day: '2-digit', month: '2-digit', year: '2-digit',
-      hour: '2-digit', minute: '2-digit'
-    }) || '—';
+    const fecha = p.fecha ? new Date(p.fecha).toLocaleString('es-DO', {
+  day: '2-digit', month: '2-digit', year: '2-digit',
+  hour: '2-digit', minute: '2-digit'
+}) : '—';
 
     let productosHTML = '';
     if (p.items && Array.isArray(p.items)) {
@@ -338,3 +338,30 @@ document.getElementById('btnLimpiarFiltros').onclick = () => {
 
   renderTabla();
 };
+
+// ========== PESTAÑAS DE ADMIN ==========
+const tabPedidos = document.getElementById('tabPedidos');
+const tabVentas = document.getElementById('tabVentas');
+const seccionVentas = document.getElementById('seccionVentas');
+
+function mostrarPedidos() {
+  if (seccionVentas) seccionVentas.classList.add('hidden');
+  document.querySelectorAll('.buscador, .filtros, .rango-fechas, .contador-resultados, .tabla-wrap').forEach(el => el.classList.remove('hidden'));
+  tabPedidos.classList.add('btn-primary');
+  tabPedidos.classList.remove('btn-undo');
+  tabVentas.classList.remove('btn-primary');
+  tabVentas.classList.add('btn-undo');
+}
+
+function mostrarVentas() {
+  if (seccionVentas) seccionVentas.classList.remove('hidden');
+  document.querySelectorAll('.buscador, .filtros, .rango-fechas, .contador-resultados, .tabla-wrap').forEach(el => el.classList.add('hidden'));
+  tabVentas.classList.add('btn-primary');
+  tabVentas.classList.remove('btn-undo');
+  tabPedidos.classList.remove('btn-primary');
+  tabPedidos.classList.add('btn-undo');
+  if (typeof cargarVentasHoy === 'function') cargarVentasHoy();
+}
+
+if (tabPedidos) tabPedidos.onclick = mostrarPedidos;
+if (tabVentas) tabVentas.onclick = mostrarVentas;
