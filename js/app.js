@@ -1,7 +1,7 @@
 import { supabase } from './supabase-config.js';
 
 // ⚠️ CAMBIA ESTE NÚMERO POR EL TUYO (formato internacional, sin + ni espacios)
-const WHATSAPP = "18296759264";
+const WHATSAPP = "18495285302";
 
 const NEGOCIO = {
   nombre: "Verbier",
