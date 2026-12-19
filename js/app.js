@@ -6,8 +6,8 @@ const WHATSAPP = "18495285302";
 const NEGOCIO = {
   nombre: "Verbier",
   slogan: "Agua potable a domicilio",
-  telefono: "+1 809 415-9310",
-  email: "contacto@verbier.do",
+  telefono: "+1 849 528-5302",
+  email: "contacto@verbier.do",  
   direccion: "Santo Domingo, República Dominicana"
 };
 
@@ -332,7 +332,7 @@ function generarFacturaPDF(pedido) {
   const numFactura = `AV-${Date.now().toString().slice(-8)}`;
 
   doc.setFillColor(42, 157, 244);
-  doc.rect(0, 0, pageW, 35, 'F');
+  doc.rect(0, 0, pageW, 44, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(22);
@@ -342,7 +342,9 @@ function generarFacturaPDF(pedido) {
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
   doc.text(NEGOCIO.slogan, margen, 22);
-  doc.text(NEGOCIO.telefono + ' · ' + NEGOCIO.email, margen, 28);
+  doc.text(NEGOCIO.telefono, margen, 28);
+  doc.text(NEGOCIO.email, margen, 34);
+  doc.text(NEGOCIO.direccion, margen, 40);
 
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');

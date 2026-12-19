@@ -349,7 +349,7 @@ function generarFacturaVentaPlanta(venta, cliente) {
 
   // ENCABEZADO
   doc.setFillColor(42, 157, 244);
-  doc.rect(0, 0, pageW, 35, 'F');
+  doc.rect(0, 0, pageW, 44, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(22);
@@ -359,7 +359,13 @@ function generarFacturaVentaPlanta(venta, cliente) {
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
   doc.text('Agua potable a domicilio', margen, 22);
-  doc.text('+1 809 415-9310 · contacto@verbier.do', margen, 28);
+  doc.text('Telefono: +1 849 528-5302', margen, 28);
+  doc.text('Email: contacto@verbier.do', margen, 34);
+  doc.text('Santo Domingo, República Dominicana', margen, 40);
+
+
+  
+
 
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
