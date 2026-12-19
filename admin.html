@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
+
 <body>
 
   <header class="header">
@@ -154,6 +156,23 @@
   </div>
 </div>
   </div>
+
+  <!-- MODAL PARA FACTURA DE VENTANILLA -->
+<div id="modalFacturaVenta" class="modal hidden" style="z-index:9999;">
+  <div class="modal-content" style="max-width:450px;">
+    <button class="close" id="cerrarModalFacturaVenta"><i class="fas fa-times"></i></button>
+    <h2 style="margin-bottom:1rem; color:#083c5c;"><i class="fas fa-file-invoice"></i> Factura de Venta</h2>
+    
+    <input type="text" id="factNombre" placeholder="Nombre del cliente" style="margin-bottom:.8rem;">
+    <input type="text" id="factRNC" placeholder="RNC o Cédula (opcional)" style="margin-bottom:.8rem;">
+    <input type="tel" id="factTelefono" placeholder="Teléfono (opcional)" style="margin-bottom:.8rem;">
+    <input type="text" id="factDireccion" placeholder="Dirección (opcional)" style="margin-bottom:1rem;">
+    
+    <button class="btn-primary btn-full" id="btnImprimirFacturaVenta" style="border-radius:14px; padding:.9rem;">
+      <i class="fas fa-print"></i> Imprimir / Descargar PDF
+    </button>
+  </div>
+</div>
 
   <script type="module" src="js/admin.js"></script>
   <script type="module" src="js/ventas.js"></script>

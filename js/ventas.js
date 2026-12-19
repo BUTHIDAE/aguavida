@@ -210,7 +210,12 @@ function renderVentasPlanta() {
         <td>$${v.precio_unitario}</td>
         <td style="font-weight:600;">$${Number(v.total).toFixed(2)}</td>
         <td>${v.metodo_pago}</td>
-        <td><button class="btn-delete-venta" onclick="eliminarVentaPlanta('${v.id}')"><i class="fas fa-trash"></i></button></td>
+        <td style="display:flex; gap:6px; align-items:center;">
+  <button class="btn-delete-venta" style="background:#e6f4ff; color:#0b5e8a; width:auto; padding:.4rem .7rem; font-size:.8rem; font-weight:600;" onclick="abrirModalFacturaVenta('${v.id}')">
+    <i class="fas fa-file-invoice"></i> Factura
+  </button>
+  <button class="btn-delete-venta" onclick="eliminarVentaPlanta('${v.id}')"><i class="fas fa-trash"></i></button>
+</td>
       </tr>
     `;
   });
@@ -267,3 +272,175 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+// ========== FACTURA PARA VENTAS EN PLANTA ==========
+let ventaParaFacturar = null;
+
+// Exponer función para abrir el modal
+window.abrirModalFacturaVenta = (idVenta) => {
+  // Buscar la venta en ventasDia (no en ventasHoy)
+  const venta = ventasDia.find(v => v.id === idVenta);
+
+  if (!venta) {
+    alert('No se encontró la venta. Recarga e intenta de nuevo.');
+    return;
+  }
+
+  ventaParaFacturar = venta;
+
+  let modal = document.getElementById('modalFacturaVenta');
+  if (!modal) {
+    // Crear modal si no existe
+    const div = document.createElement('div');
+    div.id = 'modalFacturaVenta';
+    div.className = 'modal hidden';
+    div.style.zIndex = '9999';
+    div.innerHTML = `
+      <div class="modal-content" style="max-width:450px;">
+        <button class="close" id="cerrarModalFacturaVenta"><i class="fas fa-times"></i></button>
+        <h2 style="margin-bottom:1rem; color:#083c5c;"><i class="fas fa-file-invoice"></i> Factura de Venta</h2>
+        <input type="text" id="factNombre" placeholder="Nombre del cliente" style="margin-bottom:.8rem; width:100%; padding:.8rem; border-radius:12px; border:1.5px solid #cde3f0;">
+        <input type="text" id="factRNC" placeholder="RNC o Cédula (opcional)" style="margin-bottom:.8rem; width:100%; padding:.8rem; border-radius:12px; border:1.5px solid #cde3f0;">
+        <input type="tel" id="factTelefono" placeholder="Teléfono (opcional)" style="margin-bottom:.8rem; width:100%; padding:.8rem; border-radius:12px; border:1.5px solid #cde3f0;">
+        <input type="text" id="factDireccion" placeholder="Dirección (opcional)" style="margin-bottom:1rem; width:100%; padding:.8rem; border-radius:12px; border:1.5px solid #cde3f0;">
+        <button class="btn-primary btn-full" id="btnImprimirFacturaVenta" style="border-radius:14px; padding:.9rem;">
+          <i class="fas fa-print"></i> Imprimir / Descargar PDF
+        </button>
+      </div>
+    `;
+    document.body.appendChild(div);
+    modal = div;
+  }
+
+  document.getElementById('factNombre').value = '';
+  document.getElementById('factRNC').value = '';
+  document.getElementById('factTelefono').value = '';
+  document.getElementById('factDireccion').value = '';
+
+  document.getElementById('btnImprimirFacturaVenta').onclick = () => {
+    if (!ventaParaFacturar) return;
+    const nombre = document.getElementById('factNombre').value.trim() || 'Cliente';
+    const rnc = document.getElementById('factRNC').value.trim() || 'N/A';
+    const telefono = document.getElementById('factTelefono').value.trim() || 'N/A';
+    const direccion = document.getElementById('factDireccion').value.trim() || 'Venta en planta';
+    generarFacturaVentaPlanta(ventaParaFacturar, { nombre, rnc, telefono, direccion });
+    modal.classList.add('hidden');
+  };
+
+  document.getElementById('cerrarModalFacturaVenta').onclick = () => modal.classList.add('hidden');
+
+  modal.classList.remove('hidden');
+};
+
+// Cerrar modal
+document.getElementById('cerrarModalFacturaVenta')?.addEventListener('click', () => {
+  document.getElementById('modalFacturaVenta').classList.add('hidden');
+});
+
+
+// Función que genera el PDF similar al de pedidos online
+function generarFacturaVentaPlanta(venta, cliente) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  const pageW = 210;
+  const margen = 15;
+  const numFactura = `AV-P-${Date.now().toString().slice(-8)}`;
+
+  // ENCABEZADO
+  doc.setFillColor(42, 157, 244);
+  doc.rect(0, 0, pageW, 35, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(22);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Verbier', margen, 15);
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Agua potable a domicilio', margen, 22);
+  doc.text('+1 809 415-9310 · contacto@verbier.do', margen, 28);
+
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('FACTURA', pageW - margen, 15, { align: 'right' });
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('No. ' + numFactura, pageW - margen, 22, { align: 'right' });
+  doc.text(new Date().toLocaleString('es-DO'), pageW - margen, 28, { align: 'right' });
+
+  // DATOS CLIENTE
+  let y = 50;
+  doc.setTextColor(11, 53, 80);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Cliente', margen, y);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  y += 6;
+  doc.text(`Nombre: ${cliente.nombre}`, margen, y);
+  y += 5;
+  doc.text(`RNC/Cédula: ${cliente.rnc}`, margen, y);
+  y += 5;
+  doc.text(`Teléfono: ${cliente.telefono}`, margen, y);
+  y += 5;
+  doc.text(`Dirección: ${cliente.direccion}`, margen, y);
+  y += 5;
+  doc.text(`Método de pago: ${venta.metodo_pago}`, margen, y);
+
+  // TABLA PRODUCTO
+  y += 12;
+  doc.setFillColor(230, 244, 255);
+  doc.rect(margen, y - 6, pageW - margen * 2, 9, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(11, 53, 80);
+  doc.text('Producto', margen + 3, y);
+  doc.text('Cant.', 130, y, { align: 'center' });
+  doc.text('Precio', 155, y, { align: 'right' });
+  doc.text('Subtotal', pageW - margen - 3, y, { align: 'right' });
+
+  y += 8;
+  doc.setFont('helvetica', 'normal');
+
+  const nombreProd = venta.producto === 'Otros'
+    ? `Otros: ${venta.descripcion || ''}`
+    : venta.producto;
+
+  doc.text(nombreProd, margen + 3, y);
+  doc.text(String(venta.cantidad), 130, y, { align: 'center' });
+  doc.text(`$${Number(venta.precio_unitario).toFixed(2)}`, 155, y, { align: 'right' });
+  doc.text(`$${Number(venta.total).toFixed(2)}`, pageW - margen - 3, y, { align: 'right' });
+  y += 7;
+
+  doc.setDrawColor(200, 220, 235);
+  doc.line(margen, y, pageW - margen, y);
+  y += 8;
+
+  // TOTAL
+  doc.setFillColor(240, 249, 255);
+  doc.rect(120, y - 6, pageW - margen - 120, 14, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(11, 53, 80);
+  doc.text('TOTAL:', 125, y + 3);
+
+  doc.setFontSize(16);
+  doc.setTextColor(31, 138, 192);
+  doc.text(`$${Number(venta.total).toFixed(2)}`, pageW - margen - 3, y + 3, { align: 'right' });
+
+  // PIE
+  doc.setFontSize(9);
+  doc.setTextColor(120, 140, 155);
+  doc.text(
+    'Gracias por tu preferencia · Pago contra entrega · Santo Domingo, República Dominicana',
+    pageW / 2,
+    285,
+    { align: 'center' }
+  );
+
+  doc.save(`Factura-Planta-${numFactura}.pdf`);
+}
