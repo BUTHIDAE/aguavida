@@ -102,10 +102,12 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       <a href="#" id="btnLogout" style="color:#a02020;font-size:.85rem;">Salir</a>
     `;
 
-    document.getElementById('btnMisPedidos').onclick = (e) => {
-      e.preventDefault();
-      abrirHistorial();
-    };
+    document.getElementById('btnLogout').onclick = async (e) => {
+  e.preventDefault();
+  if (!confirm('¿Está seguro que desea salir?')) return;
+  await supabase.auth.signOut();
+  location.reload();
+};
 
     document.getElementById('btnNuevoPedido').onclick = () => openPedido();
     document.getElementById('btnLogout').onclick = async (e) => {

@@ -6,6 +6,7 @@
   <title>Admin · Verbier</title>
   <link rel="icon" type="image/png" href="img/logo.png">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin-responsive.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
@@ -103,6 +104,36 @@
       </table>
     </div>
     <!-- SECCIÓN DE VENTAS EN PLANTA (Oculta por defecto) -->
+
+<!-- CAJA: APERTURA Y GASTOS -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:1.5rem;">
+
+  <!-- Apertura de caja -->
+  <div style="background:#fff; padding:1rem 1.2rem; border-radius:16px; border:1px solid #e6f4ff; box-shadow:0 6px 18px -12px rgba(0,80,130,.15);">
+    <h3 style="font-size:.85rem; color:#417e9e; margin-bottom:.6rem; text-transform:uppercase; letter-spacing:.5px;">
+      <i class="fas fa-door-open"></i> Apertura de caja
+    </h3>
+    <div style="display:flex; gap:.5rem; align-items:center;">
+      <input type="number" id="cajaAperturaMonto" placeholder="Monto inicial ($)" style="flex:1; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
+      <button onclick="registrarApertura()" class="btn-add-venta" style="height:auto; padding:.7rem 1rem; font-size:.85rem; border-radius:10px; white-space:nowrap;">Abrir</button>
+    </div>
+    <div id="listaAperturas" style="margin-top:.6rem; font-size:.8rem; color:#417e9e;"></div>
+  </div>
+
+  <!-- Gastos administrativos -->
+  <div style="background:#fff; padding:1rem 1.2rem; border-radius:16px; border:1px solid #e6f4ff; box-shadow:0 6px 18px -12px rgba(0,80,130,.15);">
+    <h3 style="font-size:.85rem; color:#417e9e; margin-bottom:.6rem; text-transform:uppercase; letter-spacing:.5px;">
+      <i class="fas fa-receipt"></i> Gastos administrativos
+    </h3>
+    <div style="display:flex; gap:.5rem; align-items:center;">
+      <input type="number" id="cajaGastoMonto" placeholder="Monto ($)" style="flex:0 0 110px; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
+      <input type="text" id="cajaGastoDesc" placeholder="Descripción (ej: Gasolina)" style="flex:1; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
+      <button onclick="registrarGasto()" class="btn-add-venta" style="height:auto; padding:.7rem 1rem; font-size:.85rem; border-radius:10px; white-space:nowrap;">Registrar</button>
+    </div>
+    <div id="listaGastos" style="margin-top:.6rem; font-size:.8rem; color:#417e9e;"></div>
+  </div>
+
+</div>
 <div id="seccionVentas" class="hidden">
   <!-- Filtro de fecha para ventas en planta -->
 <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem; background:#f9fdff; padding:.8rem 1rem; border:1.5px solid #cde3f0; border-radius:16px;">

@@ -447,3 +447,133 @@ function generarFacturaVentaPlanta(venta, cliente) {
 
   doc.save(`Factura-Planta-${numFactura}.pdf`);
 }
+
+// ========== CAJA: APERTURA Y GASTOS ==========
+let movimientosCaja = [];
+
+async function cargarMovimientosCaja() {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  const { data, error } = await supabase
+    .from('caja_movimientos')
+    .select('*')
+    .gte('fecha', hoy.toISOString())
+    .order('fecha', { ascending: false });
+
+  if (!error) {
+    movimientosCaja = data || [];
+    actualizarTotalCaja();
+    renderizarMovimientosCaja();
+  }
+}
+
+function renderizarMovimientosCaja() {
+  const listaAperturas = document.getElementById('listaAperturas');
+  const listaGastos = document.getElementById('listaGastos');
+  if (!listaAperturas || !listaGastos) return;
+
+  const aperturas = movimientosCaja.filter(m => m.tipo === 'apertura');
+  const gastos = movimientosCaja.filter(m => m.tipo === 'gasto');
+
+  listaAperturas.innerHTML = aperturas.length
+    ? aperturas.map(a => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:.3rem 0; border-bottom:1px dashed #e6f4ff;">
+          <span>${new Date(a.fecha).toLocaleTimeString('es-DO', {hour:'2-digit', minute:'2-digit'})} · <strong>RD$${Number(a.monto).toFixed(2)}</strong></span>
+          <button onclick="eliminarMovimientoCaja('${a.id}')" style="background:#fde2e2; color:#a02020; border:none; width:24px; height:24px; border-radius:50%; cursor:pointer; font-size:.7rem;">✕</button>
+        </div>
+      `).join('')
+    : '<span style="color:#8aa9bd;">Sin apertura registrada</span>';
+
+  listaGastos.innerHTML = gastos.length
+    ? gastos.map(g => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:.3rem 0; border-bottom:1px dashed #e6f4ff;">
+          <span>${new Date(g.fecha).toLocaleTimeString('es-DO', {hour:'2-digit', minute:'2-digit'})} · <strong>RD$${Number(g.monto).toFixed(2)}</strong> · ${g.descripcion}</span>
+          <button onclick="eliminarMovimientoCaja('${g.id}')" style="background:#fde2e2; color:#a02020; border:none; width:24px; height:24px; border-radius:50%; cursor:pointer; font-size:.7rem;">✕</button>
+        </div>
+      `).join('')
+    : '<span style="color:#8aa9bd;">Sin gastos registrados</span>';
+}
+
+function actualizarTotalCaja() {
+  let apertura = 0;
+  let gastos = 0;
+
+  movimientosCaja.forEach(m => {
+    if (m.tipo === 'apertura') apertura += Number(m.monto);
+    if (m.tipo === 'gasto') gastos += Number(m.monto);
+  });
+
+  const totalApp = parseFloat(document.getElementById('cajaTotalApp')?.textContent.replace(/[^0-9.-]+/g, '')) || 0;
+  const totalPlanta = parseFloat(document.getElementById('cajaTotalPlanta')?.textContent.replace(/[^0-9.-]+/g, '')) || 0;
+
+  const totalCaja = (apertura + totalApp + totalPlanta) - gastos;
+  const el = document.getElementById('cajaTotalGeneral');
+  if (el) el.textContent = `$${totalCaja.toFixed(2)}`;
+}
+
+window.registrarApertura = async () => {
+  const monto = parseFloat(document.getElementById('cajaAperturaMonto').value);
+  if (!monto || monto <= 0) return alert('Ingresa un monto válido');
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const { error } = await supabase.from('caja_movimientos').insert([{
+    tipo: 'apertura',
+    monto: monto,
+    descripcion: 'Apertura de caja',
+    creado_por: user.id
+  }]);
+
+  if (error) return alert('Error: ' + error.message);
+  document.getElementById('cajaAperturaMonto').value = '';
+  await cargarMovimientosCaja();
+};
+
+window.registrarGasto = async () => {
+  const monto = parseFloat(document.getElementById('cajaGastoMonto').value);
+  const desc = document.getElementById('cajaGastoDesc').value.trim();
+  if (!monto || monto <= 0) return alert('Ingresa un monto válido');
+  if (!desc) return alert('Escribe una descripción');
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const { error } = await supabase.from('caja_movimientos').insert([{
+    tipo: 'gasto',
+    monto: monto,
+    descripcion: desc,
+    creado_por: user.id
+  }]);
+
+  if (error) return alert('Error: ' + error.message);
+  document.getElementById('cajaGastoMonto').value = '';
+  document.getElementById('cajaGastoDesc').value = '';
+  await cargarMovimientosCaja();
+};
+
+window.eliminarMovimientoCaja = async (id) => {
+  if (!confirm('¿Eliminar este movimiento?')) return;
+  const { error } = await supabase.from('caja_movimientos').delete().eq('id', id);
+  if (error) return alert('Error al eliminar: ' + error.message);
+  await cargarMovimientosCaja();
+};
+
+// Llamar al cargar la página
+document.addEventListener('DOMContentLoaded', () => {
+  cargarMovimientosCaja();
+});
+
+// ========== ENTER EN APERTURA Y GASTOS ==========
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+
+  const id = document.activeElement.id;
+
+  if (id === 'cajaAperturaMonto') {
+    e.preventDefault();
+    window.registrarApertura?.();
+  }
+
+  if (id === 'cajaGastoMonto' || id === 'cajaGastoDesc') {
+    e.preventDefault();
+    window.registrarGasto?.();
+  }
+});

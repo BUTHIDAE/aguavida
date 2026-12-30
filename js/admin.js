@@ -369,3 +369,5 @@ if (tabVentas) tabVentas.onclick = mostrarVentas;
 
 // Exponer globalmente
 window.cargarPedidos = cargarPedidos;
+
+

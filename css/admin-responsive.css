@@ -1,0 +1,109 @@
+/* ====== RESPONSIVE ADMIN ====== */
+
+/* Tablets y celulares grandes */
+@media (max-width: 900px) {
+  .admin-wrap {
+    padding: 0 1rem;
+    margin: 1rem auto;
+  }
+
+  .admin-wrap h1 {
+    font-size: 1.4rem;
+  }
+
+  /* Botones de pestañas: se acomodan debajo del título */
+  .admin-wrap > div:first-child {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: .8rem;
+  }
+
+  /* Tarjetas de resumen en una columna */
+  .resumen-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+
+  /* Formulario de venta en una sola columna */
+  .form-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .form-row-bottom {
+    grid-template-columns: 1fr !important;
+  }
+
+  .form-row-bottom button,
+  .form-row-bottom .subtotal-box {
+    width: 100%;
+  }
+
+  /* Tablas con scroll horizontal */
+  .tabla-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 700px;
+  }
+
+  /* Filtros y rango de fechas apilados */
+  .filtros {
+    gap: .4rem;
+  }
+
+  .rango-fechas {
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  .rango-fechas input[type="date"] {
+    flex: 1 1 140px;
+  }
+}
+
+/* Celulares pequeños */
+@media (max-width: 600px) {
+  .admin-wrap h1 {
+    font-size: 1.2rem;
+  }
+
+  .card .amount {
+    font-size: 1.8rem;
+  }
+
+  .form-section {
+    padding: 1.2rem;
+  }
+
+  .form-section h2 {
+    font-size: 1rem;
+  }
+
+  /* La tabla de ventas se vea más compacta */
+  .tabla-ventas th,
+  .tabla-ventas td {
+    padding: .6rem;
+    font-size: .8rem;
+  }
+
+  /* Botones de acciones más pequeños */
+  .acciones button {
+    padding: .35rem .6rem;
+    font-size: .7rem;
+  }
+
+  /* Modal de factura a pantalla completa */
+  #modalFacturaVenta .modal-content {
+    max-width: 95% !important;
+    padding: 1.5rem;
+  }
+
+  /* Resumen de productos (llenos, vacíos, otros) apilado */
+  .resumen-productos {
+    flex-direction: column;
+    gap: .5rem;
+    font-size: .85rem;
+  }
+}
