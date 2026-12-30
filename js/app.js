@@ -109,12 +109,6 @@ supabase.auth.onAuthStateChange(async (event, session) => {
   location.reload();
 };
 
-    document.getElementById('btnNuevoPedido').onclick = () => openPedido();
-    document.getElementById('btnLogout').onclick = async (e) => {
-      e.preventDefault();
-      await supabase.auth.signOut();
-      location.reload();
-    };
   } else {
     currentUser = null;
     userData = null;
