@@ -36,12 +36,12 @@
   <!-- PANEL ADMIN -->
   <div id="panelAdmin" class="admin-wrap hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
-  <h1 style="margin:0;"><i class="fas fa-chart-line"></i> Panel de Control</h1>
-  <div style="display:flex; gap:10px;">
-    <button id="tabPedidos" class="btn-primary" style="padding:.6rem 1.2rem; font-size:.9rem;">Pedidos App</button>
-    <button id="tabVentas" class="btn-undo" style="padding:.6rem 1.2rem; font-size:.9rem; border:none; cursor:pointer; border-radius:40px; font-weight:700;">Ventas en Planta</button>
-  </div>
-</div>
+      <h1 style="margin:0;"><i class="fas fa-chart-line"></i> Panel de Control</h1>
+      <div style="display:flex; gap:10px;">
+        <button id="tabPedidos" class="btn-primary" style="padding:.6rem 1.2rem; font-size:.9rem;">Pedidos App</button>
+        <button id="tabVentas" class="btn-undo" style="padding:.6rem 1.2rem; font-size:.9rem; border:none; cursor:pointer; border-radius:40px; font-weight:700;">Ventas en Planta</button>
+      </div>
+    </div>
 
     <!-- Buscador -->
     <div class="buscador">
@@ -103,107 +103,110 @@
         <tbody id="tablaPedidos"></tbody>
       </table>
     </div>
+
     <!-- SECCIÓN DE VENTAS EN PLANTA (Oculta por defecto) -->
+    <div id="seccionVentas" class="hidden">
 
-<!-- CAJA: APERTURA Y GASTOS -->
-<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:1.5rem;">
-
-  <!-- Apertura de caja -->
-  <div style="background:#fff; padding:1rem 1.2rem; border-radius:16px; border:1px solid #e6f4ff; box-shadow:0 6px 18px -12px rgba(0,80,130,.15);">
-    <h3 style="font-size:.85rem; color:#417e9e; margin-bottom:.6rem; text-transform:uppercase; letter-spacing:.5px;">
-      <i class="fas fa-door-open"></i> Apertura de caja
-    </h3>
-    <div style="display:flex; gap:.5rem; align-items:center;">
-      <input type="number" id="cajaAperturaMonto" placeholder="Monto inicial ($)" style="flex:1; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
-      <button onclick="registrarApertura()" class="btn-add-venta" style="height:auto; padding:.7rem 1rem; font-size:.85rem; border-radius:10px; white-space:nowrap;">Abrir</button>
-    </div>
-    <div id="listaAperturas" style="margin-top:.6rem; font-size:.8rem; color:#417e9e;"></div>
-  </div>
-
-  <!-- Gastos administrativos -->
-  <div style="background:#fff; padding:1rem 1.2rem; border-radius:16px; border:1px solid #e6f4ff; box-shadow:0 6px 18px -12px rgba(0,80,130,.15);">
-    <h3 style="font-size:.85rem; color:#417e9e; margin-bottom:.6rem; text-transform:uppercase; letter-spacing:.5px;">
-      <i class="fas fa-receipt"></i> Gastos administrativos
-    </h3>
-    <div style="display:flex; gap:.5rem; align-items:center;">
-      <input type="number" id="cajaGastoMonto" placeholder="Monto ($)" style="flex:0 0 110px; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
-      <input type="text" id="cajaGastoDesc" placeholder="Descripción (ej: Gasolina)" style="flex:1; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
-      <button onclick="registrarGasto()" class="btn-add-venta" style="height:auto; padding:.7rem 1rem; font-size:.85rem; border-radius:10px; white-space:nowrap;">Registrar</button>
-    </div>
-    <div id="listaGastos" style="margin-top:.6rem; font-size:.8rem; color:#417e9e;"></div>
-  </div>
-
-</div>
-<div id="seccionVentas" class="hidden">
-  <!-- Filtro de fecha para ventas en planta -->
-<div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem; background:#f9fdff; padding:.8rem 1rem; border:1.5px solid #cde3f0; border-radius:16px;">
-  <label style="font-weight:600; color:#417e9e; font-size:.9rem;">
-    <i class="fas fa-calendar-alt"></i> Fecha de ventas:
-  </label>
-  <input type="date" id="ventaFechaFiltro" style="padding:.5rem .8rem; border:1.5px solid #cde3f0; border-radius:10px; font-family:inherit; color:#0b3550; background:#fff;">
-  <button id="btnVentaHoy" class="btn-undo" style="padding:.5rem 1rem; border:none; border-radius:30px; cursor:pointer; font-weight:600;">Hoy</button>
-  <button id="btnVentaAyer" class="btn-undo" style="padding:.5rem 1rem; border:none; border-radius:30px; cursor:pointer; font-weight:600;">Ayer</button>
-</div>
-  <div class="resumen-grid">
-    <div class="card app"><h3>Ingresos App (Hoy)</h3><div class="amount" id="cajaTotalApp">$0</div></div>
-    <div class="card ventanilla"><h3>Ingresos Ventanilla</h3><div class="amount" id="cajaTotalPlanta">$0</div></div>
-    <div class="card total"><h3>Total en Caja</h3><div class="amount" id="cajaTotalGeneral">$0</div></div>
-  </div>
-
-  <div class="form-section">
-    <h2><i class="fas fa-plus-circle"></i> Registrar Venta en Ventanilla</h2>
-    <div class="form-grid">
-      <div class="form-row">
-        <div class="form-group"><label>Producto</label>
-          <select id="ventaProducto" onchange="cambiarProductoVenta()">
-            <option value="Botellón Lleno 5GL">Botellón Lleno 5GL</option>
-            <option value="Botellón Vacío 5GL">Botellón Vacío 5GL</option>
-            <option value="Otros">Otros (Especificar)</option>
-          </select>
+      <!-- CAJA: APERTURA Y GASTOS -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:1.5rem;">
+        <!-- Apertura de caja -->
+        <div style="background:#fff; padding:1rem 1.2rem; border-radius:16px; border:1px solid #e6f4ff; box-shadow:0 6px 18px -12px rgba(0,80,130,.15);">
+          <h3 style="font-size:.85rem; color:#417e9e; margin-bottom:.6rem; text-transform:uppercase; letter-spacing:.5px;">
+            <i class="fas fa-door-open"></i> Apertura de caja
+          </h3>
+          <div style="display:flex; gap:.5rem; align-items:center;">
+            <input type="number" id="cajaAperturaMonto" placeholder="Monto inicial ($)" style="flex:1; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
+            <button onclick="registrarApertura()" class="btn-add-venta" style="height:auto; padding:.7rem 1rem; font-size:.85rem; border-radius:10px; white-space:nowrap;">Abrir</button>
+          </div>
+          <div id="listaAperturas" style="margin-top:.6rem; font-size:.8rem; color:#417e9e;"></div>
         </div>
-        <div class="form-group"><label>Cantidad</label><input type="number" id="ventaCantidad" value="1" min="1"></div>
-        <div class="form-group"><label>Precio Unit. ($)</label><input type="number" id="ventaPrecio" placeholder="Ej: 50" min="1" step="any"></div>
-      </div>
-      <div class="form-row-bottom" id="filaBottom">
-        <div class="form-group otros-group" id="grupoOtrosVenta"><label>Descripción</label><input type="text" id="ventaDescripcion" placeholder="Detalle..."></div>
-        <div class="form-group"><label>Método</label>
-          <select id="ventaMetodo"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option></select>
+
+        <!-- Gastos administrativos -->
+        <div style="background:#fff; padding:1rem 1.2rem; border-radius:16px; border:1px solid #e6f4ff; box-shadow:0 6px 18px -12px rgba(0,80,130,.15);">
+          <h3 style="font-size:.85rem; color:#417e9e; margin-bottom:.6rem; text-transform:uppercase; letter-spacing:.5px;">
+            <i class="fas fa-receipt"></i> Gastos administrativos
+          </h3>
+          <div style="display:flex; gap:.5rem; align-items:center;">
+            <input type="number" id="cajaGastoMonto" placeholder="Monto ($)" style="flex:0 0 110px; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
+            <input type="text" id="cajaGastoDesc" placeholder="Descripción (ej: Gasolina)" style="flex:1; padding:.7rem .9rem; border-radius:10px; border:1.5px solid #cde3f0; font-family:inherit; color:#0b3550; background:#f9fdff; font-size:.95rem;">
+            <button onclick="registrarGasto()" class="btn-add-venta" style="height:auto; padding:.7rem 1rem; font-size:.85rem; border-radius:10px; white-space:nowrap;">Registrar</button>
+          </div>
+          <div id="listaGastos" style="margin-top:.6rem; font-size:.8rem; color:#417e9e;"></div>
         </div>
-        <div class="form-group"><label>Subtotal</label><div class="subtotal-box" id="ventaSubtotal">$0.00</div></div>
-        <div class="form-group"><label>&nbsp;</label><button class="btn-add-venta" onclick="registrarVentaPlanta()"><i class="fas fa-save"></i> Agregar</button></div>
       </div>
+
+      <!-- Filtro de fecha para ventas en planta -->
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem; background:#f9fdff; padding:.8rem 1rem; border:1.5px solid #cde3f0; border-radius:16px;">
+        <label style="font-weight:600; color:#417e9e; font-size:.9rem;">
+          <i class="fas fa-calendar-alt"></i> Fecha de ventas:
+        </label>
+        <input type="date" id="ventaFechaFiltro" style="padding:.5rem .8rem; border:1.5px solid #cde3f0; border-radius:10px; font-family:inherit; color:#0b3550; background:#fff;">
+        <button id="btnVentaHoy" class="btn-undo" style="padding:.5rem 1rem; border:none; border-radius:30px; cursor:pointer; font-weight:600;">Hoy</button>
+        <button id="btnVentaAyer" class="btn-undo" style="padding:.5rem 1rem; border:none; border-radius:30px; cursor:pointer; font-weight:600;">Ayer</button>
+      </div>
+
+      <div class="resumen-grid">
+        <div class="card app"><h3>Ingresos App (Hoy)</h3><div class="amount" id="cajaTotalApp">$0</div></div>
+        <div class="card ventanilla"><h3>Ingresos Ventanilla</h3><div class="amount" id="cajaTotalPlanta">$0</div></div>
+        <div class="card total"><h3>Total en Caja</h3><div class="amount" id="cajaTotalGeneral">$0</div></div>
+      </div>
+
+      <div class="form-section">
+        <h2><i class="fas fa-plus-circle"></i> Registrar Venta en Ventanilla</h2>
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="form-group"><label>Producto</label>
+              <select id="ventaProducto" onchange="cambiarProductoVenta()">
+                <option value="Botellón Lleno 5GL">Botellón Lleno 5GL</option>
+                <option value="Botellón Vacío 5GL">Botellón Vacío 5GL</option>
+                <option value="Otros">Otros (Especificar)</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Cantidad</label><input type="number" id="ventaCantidad" value="1" min="1"></div>
+            <div class="form-group"><label>Precio Unit. ($)</label><input type="number" id="ventaPrecio" placeholder="Ej: 50" min="1" step="any"></div>
+          </div>
+          <div class="form-row-bottom" id="filaBottom">
+            <div class="form-group otros-group" id="grupoOtrosVenta"><label>Descripción</label><input type="text" id="ventaDescripcion" placeholder="Detalle..."></div>
+            <div class="form-group"><label>Método</label>
+              <select id="ventaMetodo"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option></select>
+            </div>
+            <div class="form-group"><label>Subtotal</label><div class="subtotal-box" id="ventaSubtotal">$0.00</div></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn-add-venta" onclick="registrarVentaPlanta()"><i class="fas fa-save"></i> Agregar</button></div>
+          </div>
+        </div>
+
+        <table class="tabla-ventas">
+          <thead><tr><th>Hora</th><th>Producto</th><th>Cant.</th><th>Precio U.</th><th>Total</th><th>Método</th><th></th></tr></thead>
+          <tbody id="tablaVentasPlanta"></tbody>
+        </table>
+
+        <div class="resumen-productos">
+          <span><i class="fas fa-bottle-water"></i> Llenos vendidos: <span id="contLlenos">0</span></span>
+          <span><i class="fas fa-recycle"></i> Vacíos vendidos: <span id="contVacios">0</span></span>
+          <span><i class="fas fa-box-open"></i> Otros artículos: <span id="contOtros">0</span></span>
+        </div>
+      </div>
+
     </div>
 
-    <table class="tabla-ventas">
-      <thead><tr><th>Hora</th><th>Producto</th><th>Cant.</th><th>Precio U.</th><th>Total</th><th>Método</th><th></th></tr></thead>
-      <tbody id="tablaVentasPlanta"></tbody>
-    </table>
-
-    <div class="resumen-productos">
-      <span><i class="fas fa-bottle-water"></i> Llenos vendidos: <span id="contLlenos">0</span></span>
-      <span><i class="fas fa-recycle"></i> Vacíos vendidos: <span id="contVacios">0</span></span>
-      <span><i class="fas fa-box-open"></i> Otros artículos: <span id="contOtros">0</span></span>
-    </div>
-  </div>
-</div>
   </div>
 
   <!-- MODAL PARA FACTURA DE VENTANILLA -->
-<div id="modalFacturaVenta" class="modal hidden" style="z-index:9999;">
-  <div class="modal-content" style="max-width:450px;">
-    <button class="close" id="cerrarModalFacturaVenta"><i class="fas fa-times"></i></button>
-    <h2 style="margin-bottom:1rem; color:#083c5c;"><i class="fas fa-file-invoice"></i> Factura de Venta</h2>
-    
-    <input type="text" id="factNombre" placeholder="Nombre del cliente" style="margin-bottom:.8rem;">
-    <input type="text" id="factRNC" placeholder="RNC o Cédula (opcional)" style="margin-bottom:.8rem;">
-    <input type="tel" id="factTelefono" placeholder="Teléfono (opcional)" style="margin-bottom:.8rem;">
-    <input type="text" id="factDireccion" placeholder="Dirección (opcional)" style="margin-bottom:1rem;">
-    
-    <button class="btn-primary btn-full" id="btnImprimirFacturaVenta" style="border-radius:14px; padding:.9rem;">
-      <i class="fas fa-print"></i> Imprimir / Descargar PDF
-    </button>
+  <div id="modalFacturaVenta" class="modal hidden" style="z-index:9999;">
+    <div class="modal-content" style="max-width:450px;">
+      <button class="close" id="cerrarModalFacturaVenta"><i class="fas fa-times"></i></button>
+      <h2 style="margin-bottom:1rem; color:#083c5c;"><i class="fas fa-file-invoice"></i> Factura de Venta</h2>
+      
+      <input type="text" id="factNombre" placeholder="Nombre del cliente" style="margin-bottom:.8rem;">
+      <input type="text" id="factRNC" placeholder="RNC o Cédula (opcional)" style="margin-bottom:.8rem;">
+      <input type="tel" id="factTelefono" placeholder="Teléfono (opcional)" style="margin-bottom:.8rem;">
+      <input type="text" id="factDireccion" placeholder="Dirección (opcional)" style="margin-bottom:1rem;">
+      
+      <button class="btn-primary btn-full" id="btnImprimirFacturaVenta" style="border-radius:14px; padding:.9rem;">
+        <i class="fas fa-print"></i> Imprimir / Descargar PDF
+      </button>
+    </div>
   </div>
-</div>
 
   <script type="module" src="js/admin.js"></script>
   <script type="module" src="js/ventas.js"></script>

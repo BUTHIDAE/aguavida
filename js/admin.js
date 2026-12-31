@@ -1,8 +1,4 @@
 import { supabase } from './supabase-config.js';
-import { signInWithEmailAndPassword, onAuthStateChanged, signOut }
-  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, getDoc }
-  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ========== REFERENCIAS AL DOM ==========
 const loginAdmin = document.getElementById('loginAdmin');
@@ -36,7 +32,6 @@ document.getElementById('btnAdminLogin').onclick = async () => {
     return;
   }
 
-  // Verificar que sea administrador en la tabla 'usuarios'
   const { data: perfil } = await supabase
     .from('usuarios')
     .select('rol')
@@ -150,12 +145,10 @@ function rangoSegunFiltro() {
 function filtrarPedidos() {
   let resultado = pedidos;
 
-  // 1. Por estado
   if (filtroEstado !== 'todos') {
     resultado = resultado.filter(p => p.estado === filtroEstado);
   }
 
-  // 2. Por búsqueda
   if (textoBusqueda.trim()) {
     const t = textoBusqueda.trim().toLowerCase();
     resultado = resultado.filter(p => {
@@ -167,15 +160,11 @@ function filtrarPedidos() {
     });
   }
 
-  // 3. Por fecha (Aquí está el arreglo)
   const { desde, hasta } = rangoSegunFiltro();
   if (desde || hasta) {
     resultado = resultado.filter(p => {
       if (!p.fecha) return false;
-      
-      // Convertimos la fecha de Supabase (texto ISO) a un objeto Date real
       const fechaPedido = new Date(p.fecha);
-      
       if (desde && fechaPedido < desde) return false;
       if (hasta && fechaPedido > hasta) return false;
       return true;
@@ -198,9 +187,9 @@ function renderTabla() {
 
   tabla.innerHTML = filtrados.map(p => {
     const fecha = p.fecha ? new Date(p.fecha).toLocaleString('es-DO', {
-  day: '2-digit', month: '2-digit', year: '2-digit',
-  hour: '2-digit', minute: '2-digit'
-}) : '—';
+      day: '2-digit', month: '2-digit', year: '2-digit',
+      hour: '2-digit', minute: '2-digit'
+    }) : '—';
 
     let productosHTML = '';
     if (p.items && Array.isArray(p.items)) {
@@ -211,7 +200,6 @@ function renderTabla() {
 
     const total = p.total || p.precio || 0;
 
-    // Botones según el estado
     let botones = '';
     if (p.estado === 'pendiente') {
       botones = `
@@ -234,7 +222,7 @@ function renderTabla() {
         <td>${p.telefono}</td>
         <td>${p.direccion}</td>
         <td style="font-size:.85rem;">${productosHTML}</td>
-        <td><strong>$${total}</strong></td>
+        <td><strong>RD$${total}</strong></td>
         <td>${p.horario}</td>
         <td><span class="estado ${p.estado}">${p.estado}</span></td>
         <td class="acciones">${botones}</td>
@@ -243,16 +231,16 @@ function renderTabla() {
   }).join('');
 
   tabla.querySelectorAll('button[data-id]').forEach(btn => {
-  btn.onclick = async () => {
-    const estado = btn.dataset.estado;
-    if (estado === 'cancelado' && !confirm('¿Está seguro que desea cancelar este pedido?')) return;
-    await supabase
-      .from('pedidos')
-      .update({ estado: estado })
-      .eq('id', btn.dataset.id);
-    cargarPedidos();
-  };
-});
+    btn.onclick = async () => {
+      const estado = btn.dataset.estado;
+      if (estado === 'cancelado' && !confirm('¿Está seguro que desea cancelar este pedido?')) return;
+      await supabase
+        .from('pedidos')
+        .update({ estado: estado })
+        .eq('id', btn.dataset.id);
+      cargarPedidos();
+    };
+  });
 }
 
 // ========== BUSCADOR ==========
@@ -351,6 +339,9 @@ function mostrarPedidos() {
   tabPedidos.classList.remove('btn-undo');
   tabVentas.classList.remove('btn-primary');
   tabVentas.classList.add('btn-undo');
+
+  document.querySelectorAll('.caja-apertura, .caja-gastos').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.caja-bloque').forEach(el => el.classList.add('hidden'));
 }
 
 function mostrarVentas() {
@@ -361,13 +352,12 @@ function mostrarVentas() {
   tabPedidos.classList.remove('btn-primary');
   tabPedidos.classList.add('btn-undo');
   if (typeof cargarVentasHoy === 'function') cargarVentasHoy();
+
+  document.querySelectorAll('.caja-bloque').forEach(el => el.classList.add('hidden'));
 }
 
 if (tabPedidos) tabPedidos.onclick = mostrarPedidos;
 if (tabVentas) tabVentas.onclick = mostrarVentas;
 
-
 // Exponer globalmente
 window.cargarPedidos = cargarPedidos;
-
-
