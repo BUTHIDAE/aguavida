@@ -452,13 +452,13 @@ function generarFacturaVentaPlanta(venta, cliente) {
 let movimientosCaja = [];
 
 async function cargarMovimientosCaja() {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
+  const { desde, hasta } = rangoDelDia(fechaSeleccionada);
 
   const { data, error } = await supabase
     .from('caja_movimientos')
     .select('*')
-    .gte('fecha', hoy.toISOString())
+    .gte('fecha', desde.toISOString())
+    .lte('fecha', hasta.toISOString())
     .order('fecha', { ascending: false });
 
   if (!error) {
@@ -558,7 +558,44 @@ window.eliminarMovimientoCaja = async (id) => {
 
 // Llamar al cargar la página
 document.addEventListener('DOMContentLoaded', () => {
-  cargarMovimientosCaja();
+  inicializarFecha();
+  cargarMovimientosCaja(); // carga inicial
+
+  const inputFecha = document.getElementById('ventaFechaFiltro');
+  const btnHoy = document.getElementById('btnVentaHoy');
+  const btnAyer = document.getElementById('btnVentaAyer');
+
+  if (inputFecha) {
+    inputFecha.addEventListener('change', () => {
+      const [y, m, d] = inputFecha.value.split('-').map(Number);
+      fechaSeleccionada = new Date(y, m - 1, d);
+      cargarVentasDia();
+      cargarMovimientosCaja(); // <-- agregar esta línea
+    });
+  }
+
+  if (btnHoy) {
+    btnHoy.addEventListener('click', () => {
+      fechaSeleccionada = new Date();
+      inicializarFecha();
+      cargarVentasDia();
+      cargarMovimientosCaja(); // <-- agregar esta línea
+    });
+  }
+
+  if (btnAyer) {
+    btnAyer.addEventListener('click', () => {
+      const ayer = new Date();
+      ayer.setDate(ayer.getDate() - 1);
+      fechaSeleccionada = ayer;
+      const yyyy = ayer.getFullYear();
+      const mm = String(ayer.getMonth() + 1).padStart(2, '0');
+      const dd = String(ayer.getDate()).padStart(2, '0');
+      if (inputFecha) inputFecha.value = `${yyyy}-${mm}-${dd}`;
+      cargarVentasDia();
+      cargarMovimientosCaja(); // <-- agregar esta línea
+    });
+  }
 });
 
 // ========== ENTER EN APERTURA Y GASTOS ==========

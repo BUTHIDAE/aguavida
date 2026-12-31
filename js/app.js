@@ -102,6 +102,13 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       <a href="#" id="btnLogout" style="color:#a02020;font-size:.85rem;">Salir</a>
     `;
 
+    document.getElementById('btnMisPedidos').onclick = (e) => {
+  e.preventDefault();
+  abrirHistorial();
+};
+
+document.getElementById('btnNuevoPedido').onclick = () => openPedido();
+
     document.getElementById('btnLogout').onclick = async (e) => {
   e.preventDefault();
   if (!confirm('¿Está seguro que desea salir?')) return;
@@ -647,3 +654,13 @@ async function abrirHistorial() {
 document.getElementById('btnCerrarHistorial').onclick = () => {
   modal.classList.add('hidden');
 };
+
+// ========== ENTER PARA LOGIN ==========
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const id = document.activeElement.id;
+  if (id === 'loginEmail' || id === 'loginPass') {
+    e.preventDefault();
+    document.getElementById('btnLogin')?.click();
+  }
+});
